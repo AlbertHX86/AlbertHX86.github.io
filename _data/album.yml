@@ -1,4 +1,12 @@
 # Album photos, newest first. Add new ones with: python3 _tools/add_photo.py --help
+- src: "2026-12-23-chicago"
+  title: "Chicago"
+  place: "Chicago"
+  date: "2026-12-23"
+  alt: "Chicago"
+  width: 1279
+  height: 1923
+
 - src: "trail-selfie-in-the-snow"
   title: "Trail selfie in the snow"
   alt: "A selfie in a black beanie and sunglasses on a snowy trail, a friend with trekking poles walking behind"
