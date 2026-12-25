@@ -1,4 +1,11 @@
 # Album photos, newest first. Add new ones with: python3 _tools/add_photo.py --help
+- src: "2026-12-25-hi"
+  title: "/Hi"
+  date: "2026-12-25"
+  alt: "/Hi"
+  width: 897
+  height: 1250
+
 - src: "2026-12-23-chicago"
   title: "Chicago"
   place: "Chicago"
