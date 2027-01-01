@@ -105,7 +105,8 @@
     var file = await gh("/contents/_data/album.yml?ref=" + encodeURIComponent(branch));
     var old = new TextDecoder().decode(b64ToBytes(file.content.replace(/\s/g, "")));
 
-    var base = (f.date ? f.date + "-" : "") + slugify(f.title), slug = base, n = 2;
+    // The time suffix keeps a re-uploaded photo from reusing a deleted one's URL, which browsers may have cached.
+    var base = (f.date ? f.date + "-" : "") + slugify(f.title) + "-" + Math.floor(Date.now() / 1000).toString(36), slug = base, n = 2;
     while (old.indexOf("src: " + q(slug)) !== -1) { slug = base + "-" + n; n++; }
 
     var lines = ["- src: " + q(slug), "  title: " + q(f.title)];
@@ -247,13 +248,14 @@
     var form = dlg.querySelector("#al-f"), msg = dlg.querySelector("#al-m"), go = dlg.querySelector(".al-go");
     var fileEl = dlg.querySelector("#al-file"), dateEl = dlg.querySelector("#al-d");
     dlg.querySelector(".al-x").onclick = function () { dlg.close(); };
-    dlg.querySelector(".al-manage").onclick = function () { dlg.close(); startManage(); };
+    var manage = dlg.querySelector(".al-manage");
+    manage.onclick = function () { dlg.close(); startManage(); };
     fileEl.onchange = function () { // default the date to when the file was last modified
       if (fileEl.files[0] && fileEl.files[0].lastModified) dateEl.value = new Date(fileEl.files[0].lastModified).toISOString().slice(0, 10);
     };
     form.onsubmit = async function (e) {
       e.preventDefault();
-      go.disabled = true; msg.className = "al-msg";
+      go.disabled = manage.disabled = true; msg.className = "al-msg";
       try {
         await upload({
           file: fileEl.files[0], title: dlg.querySelector("#al-t").value.trim(),
@@ -262,10 +264,10 @@
         }, function (s) { msg.textContent = s; });
         msg.className = "al-msg ok";
         msg.textContent = "已上传。GitHub Pages 约 1 分钟后更新，到时刷新页面即可。";
-        form.reset(); dateEl.value = today; go.disabled = false;
+        form.reset(); dateEl.value = today; go.disabled = manage.disabled = false;
       } catch (err) {
         msg.className = "al-msg err"; msg.textContent = String(err.message || err);
-        go.disabled = false;
+        go.disabled = manage.disabled = false;
       }
     };
   }
@@ -312,10 +314,11 @@
     show('<form id="al-rmf"><h3>删除这张照片？</h3><p></p><div class="al-msg" id="al-m"></div>' +
       '<div class="al-row"><button type="button" class="al-x" autofocus>取消</button><button class="al-del">删除</button></div></form>');
     dlg.querySelector("p").textContent = "「" + name + "」会从相册移除。";
-    var msg = dlg.querySelector("#al-m"), go = dlg.querySelector(".al-del"), no = dlg.querySelector(".al-x");
+    var form = dlg.querySelector("#al-rmf"), msg = dlg.querySelector("#al-m");
+    var go = dlg.querySelector(".al-del"), no = dlg.querySelector(".al-x");
     no.onclick = function () { dlg.close(); };
-    dlg.oncancel = function (e) { if (busy) e.preventDefault(); }; // Esc can't hide a delete in progress
-    dlg.querySelector("#al-rmf").onsubmit = async function (e) {
+    dlg.oncancel = function (e) { if (busy) e.preventDefault(); }; // browsers honour this for the first Esc only
+    form.onsubmit = async function (e) {
       e.preventDefault();
       if (busy) return;
       busy = go.disabled = no.disabled = true; msg.className = "al-msg";
@@ -324,9 +327,13 @@
         dropFigure(fig);
         if (bar) bar.querySelector("span").textContent = "已删除「" + name + "」，网站约 1 分钟后更新";
         busy = false;
-        dlg.close();
+        if (form.isConnected) dlg.close();
       } catch (err) {
         msg.className = "al-msg err"; msg.textContent = String(err.message || err);
+        if (!form.isConnected) { // the dialog was closed meanwhile, so report it in the bar
+          startManage();
+          bar.querySelector("span").textContent = "「" + name + "」没有删除：" + msg.textContent;
+        }
         busy = go.disabled = no.disabled = false;
       }
     };
