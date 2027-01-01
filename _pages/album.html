@@ -52,7 +52,7 @@ img.mfp-img{clip-path:inset(40px 0 40px round 14px)}
     {% capture when %}{% if p.date %}{% assign d = p.date | append: "" %}{% if d.size == 4 %}{{ d }}{% elsif d.size == 7 %}{{ d | append: "-01" | date: "%b %Y" }}{% else %}{{ d | date: "%b %-d, %Y" }}{% endif %}{% endif %}{% endcapture %}
     {% capture meta %}{% if p.place %}{{ p.place }}{% endif %}{% if p.place and when != "" %} · {% endif %}{{ when }}{% endcapture %}
     {% capture caption %}{{ p.title }}{% if meta != "" %} — {{ meta }}{% endif %}{% if p.note %}. {{ p.note }}{% endif %}{% endcapture %}
-    <figure class="al-item">
+    <figure class="al-item" data-src="{{ p.src | escape }}">
       <a href="{{ base_path }}/images/album/{{ p.src }}.jpg" title="{{ caption | strip | escape }}">
         <span class="al-frame"><img src="{{ base_path }}/images/album/{{ p.src }}-thumb.jpg" alt="{{ p.alt | default: p.title | escape }}" width="{{ p.width }}" height="{{ p.height }}" loading="lazy" decoding="async"></span>
       </a>
@@ -67,6 +67,7 @@ img.mfp-img{clip-path:inset(40px 0 40px round 14px)}
 
 {% comment %}
   Hidden uploader: clicking the "Album" title opens a password prompt (see assets/js/album-upload.js).
+  Once unlocked you can add photos, or delete them (it finds a photo by the data-src on its figure).
   Only active when _data/album_upload.json exists; create it with python3 _tools/set_album_upload.py.
 {% endcomment %}
 {% if site.data.album_upload %}
